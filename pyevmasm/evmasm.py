@@ -515,8 +515,7 @@ def disassemble_one(
             instruction.parse_operand(bytecode)
     except ParseError:
         instruction = None
-    finally:
-        return instruction
+    return instruction
 
 
 # how to map yield and generator?
