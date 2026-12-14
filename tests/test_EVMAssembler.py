@@ -1,3 +1,4 @@
+import pytest
 import pyevmasm as EVMAsm
 
 
@@ -269,3 +270,26 @@ def test_consistency_assembler_disassembler():
         a = str(inst_dis)
         inst_as = EVMAsm.assemble_one(a)
         assert inst_dis == inst_as
+
+
+def test_disassemble_one_has_no_return_in_finally():
+    """`return` in `finally` is a SyntaxWarning on Python 3.14 (PEP 765)."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", SyntaxWarning)
+        with open(EVMAsm.evmasm.__file__, "rb") as f:
+            compile(f.read(), EVMAsm.evmasm.__file__, "exec")
+
+
+def test_disassemble_one_truncated_operand_returns_none():
+    assert EVMAsm.disassemble_one(b"\x61\x01") is None
+
+
+def test_disassemble_one_does_not_swallow_unexpected_errors(monkeypatch):
+    def boom(self, buf):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(EVMAsm.Instruction, "parse_operand", boom)
+    with pytest.raises(KeyboardInterrupt):
+        EVMAsm.disassemble_one(b"\x60\x10")
